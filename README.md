@@ -84,11 +84,7 @@ Price a diff before you open the PR — a pre-push self-check:
 npx proquo main...HEAD
 ```
 
-Or install it once with `npm install --global proquo` and run `proquo main...HEAD`. `proquo --version` prints the
-release it came from. It always matches the GitHub Action release with the same number. `proquo --help` lists the
-options.
-
-With no range argument it prices the working-tree diff. The CLI and the GitHub Action share the same pricing engine (`@proquo/core`), so a diff prices identically whether you check it locally or in CI.
+Or install it once with `npm install --global proquo` and run `proquo main...HEAD`.
 
 Add `--explain` to see, per file, whether it was excluded (and by which pattern), what weight was applied
 and whether it came from `.proquo.yml` or a built-in default, and how much comment down-weighting changed
@@ -104,7 +100,7 @@ proquo --explain main...HEAD
 |---|---|
 | `0` | The diff was priced, and it is below `failOn`, or `failOn` is not set. |
 | `1` | The diff reached the `failOn` tier. The last line of the report names the tier. |
-| `2` | ProQuo could not run, such as on an invalid `.proquo.yml` or a bad git range. One `proquo:` line on stderr says why. |
+| `2` | ProQuo could not run, such as on an invalid `.proquo.yml` or a bad git range. |
 
 So with `failOn` in `.proquo.yml`, the CLI works as a git hook. This `.git/hooks/pre-push` stops a push that reached
 `failOn`, but lets the push through when ProQuo itself cannot run:
