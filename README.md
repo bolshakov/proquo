@@ -31,7 +31,7 @@ An example comment for a 133-effective-line PR (note, the message could drift sl
 
 Defect detection per line falls as a PR grows, and published review studies put a size ceiling around 400
 changed lines. This action makes that cost visible at the moment a PR is created, which nudges authors toward
-smaller PRs.
+smaller PRs. Anecdotal evidence suggests AI-review quality falls when diff size grows as well.  
 
 ## Usage
 
