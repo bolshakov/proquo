@@ -283,3 +283,69 @@ describe("run - failOn", () => {
         expect(fail).not.toHaveBeenCalled();
     });
 });
+
+describe("run - read-only token", () => {
+    const forbidden = () => Object.assign(new Error("Resource not accessible by integration"), {status: 403});
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    function readOnlyDeps(additions: number) {
+        const comments = makeComments();
+        comments.createComment.mockRejectedValue(forbidden());
+        const labels = makeLabels();
+        return {
+            listPrFiles: vi.fn().mockResolvedValue([{filename: "src/a.ts", additions, deletions: 0}]),
+            comments,
+            labels,
+            target: {owner: "o", repo: "r", issueNumber: 3},
+            now: fixedNow,
+            logGroup: vi.fn(),
+            warn: vi.fn(),
+            fail: vi.fn(),
+            writeSummary: vi.fn().mockResolvedValue(undefined),
+            notice: vi.fn(),
+        };
+    }
+
+    it("writes the price card to the job summary and a notice when commenting is forbidden", async () => {
+        const deps = readOnlyDeps(100);
+        await run(deps);
+        expect(deps.writeSummary).toHaveBeenCalledTimes(1);
+        expect(deps.writeSummary.mock.calls[0][0]).toContain("100 effective lines");
+        expect(deps.notice).toHaveBeenCalledTimes(1);
+        expect(deps.notice.mock.calls[0][0]).toContain("100 effective lines");
+        expect(deps.notice.mock.calls[0][0]).toContain("job summary");
+        expect(deps.warn).not.toHaveBeenCalled();
+        expect(deps.fail).not.toHaveBeenCalled();
+    });
+
+    it("does not try to label the pull request when commenting is forbidden", async () => {
+        const deps = readOnlyDeps(100);
+        await run(deps);
+        expect(deps.labels.listLabelsOnIssue).not.toHaveBeenCalled();
+        expect(deps.labels.addLabels).not.toHaveBeenCalled();
+    });
+
+    it("still fails the run when the PR reaches the failOn tier", async () => {
+        const dir = mkdtempSync(join(tmpdir(), "proquo-action-"));
+        try {
+            writeFileSync(join(dir, ".proquo.yml"), "failOn: yellow\n");
+            vi.spyOn(process, "cwd").mockReturnValue(dir);
+            const deps = readOnlyDeps(300);
+            await run(deps);
+            expect(deps.writeSummary).toHaveBeenCalledTimes(1);
+            expect(deps.fail).toHaveBeenCalledTimes(1);
+        } finally {
+            rmSync(dir, {recursive: true, force: true});
+        }
+    });
+
+    it("propagates comment errors other than 403", async () => {
+        const deps = readOnlyDeps(100);
+        deps.comments.createComment.mockRejectedValue(Object.assign(new Error("server error"), {status: 500}));
+        await expect(run(deps)).rejects.toThrow("server error");
+        expect(deps.writeSummary).not.toHaveBeenCalled();
+    });
+});

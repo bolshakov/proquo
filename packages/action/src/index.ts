@@ -28,6 +28,10 @@ async function main(): Promise<void> {
             core.endGroup();
         },
         warn: (message) => core.warning(message),
+        writeSummary: async (markdown) => {
+            await core.summary.addRaw(markdown).write();
+        },
+        notice: (message) => core.notice(message),
         fail: (message) => core.setFailed(message),
     });
 }
