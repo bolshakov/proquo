@@ -60,14 +60,8 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-ProQuo runs on `pull_request` with the automatic `GITHUB_TOKEN` and never needs your secrets. It reads
-the PR's diff metadata (file names, +/- counts, patches) through the GitHub API and never executes code
-from the PR's branch. The `.proquo.yml` it applies comes from the PR's checkout, so a PR that edits
-that file is priced with its own edits.
-
-On pull requests from forks, GitHub makes that token read-only, so ProQuo cannot post its comment or
-apply its label there and the run fails. Pull requests from branches of the same repository are
-unaffected.
+On pull requests from forks, GitHub makes the token read-only, so ProQuo can't post its comment or label
+and the run fails.
 
 Every run also logs a full calculation breakdown — per-file exclusion reasons, weights and whether they
 came from `.proquo.yml` or a built-in default, and comment down-weighting — under a collapsed
