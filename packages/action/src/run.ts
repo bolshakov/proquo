@@ -13,6 +13,12 @@ export interface RunDeps {
     logGroup(title: string, lines: string[]): void;
     warn(message: string): void;
     fail(message: string): void;
+    writeSummary(markdown: string): Promise<void>;
+    notice(message: string): void;
+}
+
+function isForbidden(error: unknown): boolean {
+    return typeof error === "object" && error !== null && (error as {status?: unknown}).status === 403;
 }
 
 export async function run(deps: RunDeps): Promise<void> {
@@ -28,12 +34,27 @@ export async function run(deps: RunDeps): Promise<void> {
     const history = buildPriceHistory(existingHistory, snapshot);
     const previousPrice = existingHistory?.current ?? null;
     const body = renderComment(size, computedPrice, history, previousPrice);
-    await upsertStickyComment(deps.comments, deps.target, body, existing);
-
+    let commented = true;
     try {
-        await syncTierLabel(deps.labels, deps.target, computedPrice.tier);
+        await upsertStickyComment(deps.comments, deps.target, body, existing);
     } catch (error) {
-        deps.warn(`proquo: failed to sync tier label — ${error instanceof Error ? error.message : String(error)}`);
+        if (!isForbidden(error)) throw error;
+        commented = false;
+    }
+
+    if (commented) {
+        try {
+            await syncTierLabel(deps.labels, deps.target, computedPrice.tier);
+        } catch (error) {
+            deps.warn(`proquo: failed to sync tier label — ${error instanceof Error ? error.message : String(error)}`);
+        }
+    } else {
+        await deps.writeSummary(body);
+        deps.notice(
+            `proquo: ${size.effectiveLines} effective lines — about ` +
+                `${computedPrice.lowerMinutes}–${computedPrice.upperMinutes} min of review. ` +
+                `The token can't comment on this pull request, so the price card is in the job summary.`,
+        );
     }
 
     if (reachesFailOn(computedPrice.tier, config.failOn)) {

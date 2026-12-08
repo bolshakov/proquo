@@ -60,8 +60,8 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-On pull requests from forks, GitHub makes the token read-only, so ProQuo can't post its comment or label
-and the run fails.
+On pull requests from forks, GitHub makes the token read-only, so ProQuo can't post its comment or label.
+It writes the price card to the run's job summary instead and adds a notice to the PR's checks.
 
 Every run also logs a full calculation breakdown — per-file exclusion reasons, weights and whether they
 came from `.proquo.yml` or a built-in default, and comment down-weighting — under a collapsed
