@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: bolshakov/proquo@v2.0.0
+      - uses: bolshakov/proquo@v2.3.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 ```
